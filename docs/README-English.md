@@ -60,8 +60,44 @@ Simply run `/7zbackup linkaccount googledrive` and follow the on-screen instruct
 ### OneDrive
 Simply run `/7zbackup linkaccount onedrive` and follow the on-screen instructions.  
 
-### DropBox
-Simply run `/7zbackup linkaccount dropbox` and follow the on-screen instructions.  
+### Dropbox
+
+Dropbox doesn't support device code authorization, and the plugin's original authorization relay is no longer available. You'll need to get a refresh token manually.
+
+1. Open the [Dropbox App Console](https://www.dropbox.com/developers/apps) and create an app or select an existing one.
+2. On the **Permissions** tab, select `files.content.write` and `files.content.read`, then click **Submit**.
+3. On the **Settings** tab, note your **App key** and **App secret**.
+4. Replace `<APP_KEY>` in the following URL with your app key, then open it in your browser and authorize the app.
+
+   `https://www.dropbox.com/oauth2/authorize?client_id=<APP_KEY>&token_access_type=offline&response_type=code`
+
+5. Copy the authorization code Dropbox displays. Replace the placeholders below with the code, app key, and app secret, then run the command to obtain a refresh token.
+
+   ```bash
+   curl https://api.dropboxapi.com/oauth2/token \
+     -d 'code=<AUTHORIZATION_CODE>' -d 'grant_type=authorization_code' \
+     -d 'client_id=<APP_KEY>' -d 'client_secret=<APP_SECRET>'
+   ```
+
+6. Save the `refresh_token` from the response in `plugins/SevenZipBackup/DropboxCredential.json`.
+
+   ```json
+   { "refresh_token": "<REFRESH_TOKEN>" }
+   ```
+
+7. In `config.yml`, enable Dropbox and enter your app key and secret.
+
+   ```yaml
+   dropbox:
+     enabled: true
+     client-id: "<APP_KEY>"
+     client-secret: "<APP_SECRET>"
+   ```
+
+8. Run `/7zbackup reloadconfig`, then `/7zbackup test dropbox` to verify the connection.
+
+> Each `refresh_token` is tied to the app that issued it. In step 7, you **must** use the `client-id` and `client-secret` for that same app.
+> If you leave both fields blank, the plugin falls back to the original author's built-in credentials. These only work with tokens issued for the author's app.
 
 ## Advanced Setup 
 <img width="576" height="310" alt="level-time-size" src="https://github.com/user-attachments/assets/3f1e0ab5-2671-437b-b2ec-7eb679e4887e" />
